@@ -31,6 +31,7 @@ Los datos se almacenan en un archivo CSV y se cargan en memoria al iniciar la ap
 ```text
 TPI-PROG1/
 │
+├── .gitignore
 ├── main.py
 ├── datos.csv
 ├── README.md
@@ -121,4 +122,3 @@ Informe PDF disponible en:
 ## Repositorio
 
 <https://github.com/SrStamm/TPI-Progra1>
-
