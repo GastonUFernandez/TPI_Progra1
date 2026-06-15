@@ -94,6 +94,91 @@ def filtrar_por_rango_poblacion(lista_paises, minimo, maximo):
 def filtrar_por_rango_superficie(lista_paises, minimo, maximo):
     return [p for p in lista_paises if minimo <= p["superficie"] <= maximo]
 
+
+# -------------
+# Estadísticas
+# -------------
+
+def obtener_estadisticas(lista_paises):
+    if not lista_paises:
+        return None
+
+    pais_menor_poblacion = lista_paises[0]["nombre"]
+    pais_mayor_poblacion = lista_paises[0]["nombre"]
+    cantidad_menor_pais = lista_paises[0]["poblacion"]
+    cantidad_mayor_pais = lista_paises[0]["poblacion"]
+
+    total_poblacion = 0
+    total_superficie = 0
+    total_por_continente = {"América": 0, "Asia": 0, "Europa": 0, "África": 0, "Oceanía": 0}
+
+    for i in lista_paises:
+        if i["poblacion"] > cantidad_mayor_pais:
+            cantidad_mayor_pais = i["poblacion"]
+            pais_mayor_poblacion = i["nombre"]
+
+        if i["poblacion"] < cantidad_menor_pais:
+            cantidad_menor_pais = i["poblacion"]
+            pais_menor_poblacion = i["nombre"]
+
+        total_poblacion += i["poblacion"]
+        total_superficie += i["superficie"]
+        if i["continente"] in total_por_continente:
+            total_por_continente[i["continente"]] += 1
+
+    return {
+        "cantidad_de_datos": len(lista_paises),
+        "pais_menor_poblacion": pais_menor_poblacion,
+        "pais_mayor_poblacion": pais_mayor_poblacion,
+        "total_poblacion": total_poblacion,
+        "total_superficie": total_superficie,
+        "total_por_continente": total_por_continente
+    }
+
+def imprimir_estadisticas(datos):
+    if not datos:
+        print("⚠ Error: Archivo vacío o datos no correlacionados.")
+        return
+    print(f"-> País con menor población: {datos['pais_menor_poblacion']}")
+    print(f"-> País con mayor población: {datos['pais_mayor_poblacion']}")
+    print(f"-> Promedio Población......: {round(datos['total_poblacion'] / datos['cantidad_de_datos']):,}")
+    print(f"-> Promedio Superficie.....: {round(datos['total_superficie'] / datos['cantidad_de_datos']):,} km²")
+    print("\nDistribución por Continente:")
+    for cont, cant in datos['total_por_continente'].items():
+        print(f"   - {cont}: {cant} países")
+
+# ---------
+# Ordenado
+# ---------
+
+def obtener_nombre(pais): return pais["nombre"].lower()
+def obtener_poblacion(pais): return pais["poblacion"]
+def obtener_superficie(pais): return pais["superficie"]
+
+def ordenar_paises(lista_paises, campo, descendente = False):
+    if campo == "nombre":
+        return sorted(lista_paises, key=obtener_nombre, reverse=descendente)
+    elif campo == "poblacion":
+        return sorted(lista_paises, key=obtener_poblacion, reverse=descendente)
+    else:
+        return sorted(lista_paises, key=obtener_superficie, reverse=descendente)
+
+# ---------
+# Búsqueda
+# ---------
+
+def buscar_pais(lista_paises, nombre_pais):
+    coincidencias = []
+    for i in lista_paises:
+        if nombre_pais.lower() in i["nombre"].lower():
+            coincidencias.append(i)
+    return coincidencias
+
+
+# --------------------------------------
+# Manejo de ingreso de datos del usuario
+# --------------------------------------
+
 def ejecutar_menu_filtros(lista_paises):
     if not lista_paises:
         print("Error: No hay datos disponibles para filtrar.")
@@ -158,51 +243,6 @@ def ejecutar_menu_filtros(lista_paises):
         imprimir_seccion("Países que coinciden con el filtro")
         imprimir_paises(resultados)
 
-# ------------------------------
-# Función agregar país TPIROG1-4 
-# ------------------------------
-def agregar_pais_a_archivo():
-    imprimir_seccion("Agregar nuevo país")
-    
-    while True:
-        try:
-            nombre = pedir_string("Ingresar nombre: ").strip()
-            break
-        except ValueError as e:
-            print("Error: ", e)
-
-    while True:
-        try:
-            continente = pedir_string("Ingresar continente: ").strip().capitalize()
-            continente = normalizar_continente(continente)
-            break
-        except ValueError as e:
-            print("Error: ", e)
-
-    while True:
-        try:
-            poblacion = pedir_entero("Ingresar población: ")
-            break
-        except ValueError as e:
-            print("Error: ", e)
-
-    while True:
-        try:
-            superficie = pedir_entero("Ingresar superficie: ")
-            break
-        except ValueError as e:
-            print("Error: ", e)
-
-    return {
-        "nombre": nombre,
-        "poblacion": poblacion,
-        "superficie": superficie,
-        "continente": continente
-    }
-
-# ----------------
-# Actualizar país
-# ----------------
 def actualizar_pais(lista_paises):
     imprimir_seccion("Actualizar datos de un país")
     while True:
@@ -255,84 +295,44 @@ def actualizar_pais(lista_paises):
         print("Error: Debe ingresar un dígito válido.")
         return
 
-    guardar_paises_en_archivo(lista_paises)
+def agregar_pais_a_archivo():
+    imprimir_seccion("Agregar nuevo país")
 
-# -------------
-# Estadísticas
-# -------------
-def obtener_estadisticas(lista_paises):
-    if not lista_paises:
-        return None
+    while True:
+        try:
+            nombre = pedir_string("Ingresar nombre: ").strip()
+            break
+        except ValueError as e:
+            print("Error: ", e)
 
-    pais_menor_poblacion = lista_paises[0]["nombre"]
-    pais_mayor_poblacion = lista_paises[0]["nombre"]
-    cantidad_menor_pais = lista_paises[0]["poblacion"]
-    cantidad_mayor_pais = lista_paises[0]["poblacion"]
+    while True:
+        try:
+            continente = pedir_string("Ingresar continente: ").strip().capitalize()
+            continente = normalizar_continente(continente)
+            break
+        except ValueError as e:
+            print("Error: ", e)
 
-    total_poblacion = 0
-    total_superficie = 0
-    total_por_continente = {"América": 0, "Asia": 0, "Europa": 0, "África": 0, "Oceanía": 0}
+    while True:
+        try:
+            poblacion = pedir_entero("Ingresar población: ")
+            break
+        except ValueError as e:
+            print("Error: ", e)
 
-    for i in lista_paises:
-        if i["poblacion"] > cantidad_mayor_pais:
-            cantidad_mayor_pais = i["poblacion"]
-            pais_mayor_poblacion = i["nombre"]
-
-        if i["poblacion"] < cantidad_menor_pais:
-            cantidad_menor_pais = i["poblacion"]
-            pais_menor_poblacion = i["nombre"]
-
-        total_poblacion += i["poblacion"]
-        total_superficie += i["superficie"]
-        if i["continente"] in total_por_continente:
-            total_por_continente[i["continente"]] += 1
+    while True:
+        try:
+            superficie = pedir_entero("Ingresar superficie: ")
+            break
+        except ValueError as e:
+            print("Error: ", e)
 
     return {
-        "cantidad_de_datos": len(lista_paises),
-        "pais_menor_poblacion": pais_menor_poblacion,
-        "pais_mayor_poblacion": pais_mayor_poblacion,
-        "total_poblacion": total_poblacion,
-        "total_superficie": total_superficie,
-        "total_por_continente": total_por_continente
+        "nombre": nombre,
+        "poblacion": poblacion,
+        "superficie": superficie,
+        "continente": continente
     }
-
-def imprimir_estadisticas(datos):
-    if not datos:
-        print("⚠ Error: Archivo vacío o datos no correlacionados.")
-        return
-    print(f"-> País con menor población: {datos['pais_menor_poblacion']}")
-    print(f"-> País con mayor población: {datos['pais_mayor_poblacion']}")
-    print(f"-> Promedio Población......: {round(datos['total_poblacion'] / datos['cantidad_de_datos']):,}")
-    print(f"-> Promedio Superficie.....: {round(datos['total_superficie'] / datos['cantidad_de_datos']):,} km²")
-    print("\nDistribución por Continente:")
-    for cont, cant in datos['total_por_continente'].items():
-        print(f"   - {cont}: {cant} países")
-
-# ---------
-# Ordenado
-# ---------
-def obtener_nombre(pais): return pais["nombre"].lower()
-def obtener_poblacion(pais): return pais["poblacion"]
-def obtener_superficie(pais): return pais["superficie"]
-
-def ordenar_paises(lista_paises, campo, descendente = False):
-    if campo == "nombre":
-        return sorted(lista_paises, key=obtener_nombre, reverse=descendente)
-    elif campo == "poblacion":
-        return sorted(lista_paises, key=obtener_poblacion, reverse=descendente)
-    else:
-        return sorted(lista_paises, key=obtener_superficie, reverse=descendente)
-
-# ---------
-# Búsqueda
-# ---------
-def buscar_pais(lista_paises, nombre_pais):
-    coincidencias = []
-    for i in lista_paises:
-        if nombre_pais.lower() in i["nombre"].lower():
-            coincidencias.append(i)
-    return coincidencias
-
 
 # =====================================================================
 # CONTROLADOR CENTRAL
@@ -435,6 +435,7 @@ if __name__ == "__main__":
         # --- OPCIÓN 6: Actualizar datos de un país ---
         elif opcion == "6":
             actualizar_pais(lista_paises)
+            guardar_paises_en_archivo(lista_paises)
 
         # --- OPCIÓN 0: Salir ---
         elif opcion == "0":
